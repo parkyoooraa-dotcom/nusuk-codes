@@ -1,104 +1,14 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>مجمّع أكواد نُسُك</title>
-  <style>
-    *{box-sizing:border-box} body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f5f7f6;color:#18352e}
-    main{max-width:560px;margin:36px auto;padding:20px}
-    .card{background:white;border-radius:18px;padding:24px;box-shadow:0 6px 24px #173b2b12}
-    h1{font-size:25px;margin:0 0 10px} p{line-height:1.7;color:#53645e}
-    input{width:100%;padding:14px;border:1px solid #cbd7d1;border-radius:10px;font-size:17px;margin:8px 0}
-    button{border:0;border-radius:10px;padding:13px 16px;font-size:16px;cursor:pointer;background:#176b50;color:white;margin:5px 0}
-    button.secondary{background:#e7efeb;color:#174b39}
-    button:disabled{opacity:.5;cursor:wait}
-    .row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
-    #current{font-size:25px;font-weight:bold;letter-spacing:1px;text-align:center;padding:22px 10px;background:#f0f6f2;border-radius:12px;overflow-wrap:anywhere;margin:18px 0}
-    #status{min-height:26px;font-size:14px;color:#52665d}
-    .small{font-size:12px;color:#718078}
-  </style>
-</head>
-<body>
-<main>
-  <section class="card">
-    <h1>مجمّع أكواد نُسُك</h1>
-    <p>أضيفي كودًا ليظهر للجميع. يمكنك استعراض الأكواد واحدًا تلو الآخر وفتح الكود في تطبيق نُسُك.</p>
-    <form id="addForm">
-      <input id="newCode" maxlength="120" placeholder="اكتبي الكود هنا" autocomplete="off" required>
-      <button id="addBtn" type="submit">إضافة الكود</button>
-    </form>
-    <div id="status" role="status"></div>
-    <div id="current">جارٍ تحميل الأكواد…</div>
-    <div class="row">
-      <button class="secondary" id="prevBtn" type="button">السابق</button>
-      <button class="secondary" id="nextBtn" type="button">التالي</button>
-    </div>
-    <button id="openBtn" type="button" style="width:100%">فتح الكود في تطبيق نُسُك</button>
-    <p class="small">تأكدي من الكود داخل تطبيق نُسُك بنفسك قبل إتمام أي خطوة.</p>
-  </section>
-</main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-const SUPABASE_URL = "https://hnpvowzihakafigqlrhu.supabase.co";
-const SUPABASE_KEY = "sb_publishable_a5Po_u_6FzCv2DxF9q2uXw_6Hp5LdWb";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-let codes = [];
-let currentIndex = 0;
-const currentEl = document.getElementById("current");
-const statusEl = document.getElementById("status");
-function showCurrent() {
-  if (!codes.length) {
-    currentEl.textContent = "لا توجد أكواد حتى الآن";
-    return;
-  }
-  if (currentIndex < 0) currentIndex = codes.length - 1;
-  if (currentIndex >= codes.length) currentIndex = 0;
-  currentEl.textContent = codes[currentIndex].code;
-}
-async function loadCodes() {
-  const {data, error} = await db.from("codes").select("id,code,created_at").order("created_at",{ascending:true});
-  if (error) {
-    statusEl.textContent = "تعذر تحميل الأكواد: " + error.message;
-    currentEl.textContent = "حدث خطأ في الاتصال";
-    return;
-  }
-  codes = data || [];
-  if (currentIndex >= codes.length) currentIndex = Math.max(0,codes.length-1);
-  showCurrent();
-}
-document.getElementById("addForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const input = document.getElementById("newCode");
-  const code = input.value.trim();
-  if (!code) return;
-  const btn = document.getElementById("addBtn");
-  btn.disabled = true;
-  statusEl.textContent = "جارٍ إضافة الكود…";
-  const {error} = await db.from("codes").insert({code});
-  btn.disabled = false;
-  if (error) {
-    statusEl.textContent = error.code === "23505" ? "هذا الكود موجود بالفعل." : "لم تتم الإضافة: " + error.message;
-    return;
-  }
-  input.value = "";
-  statusEl.textContent = "تمت إضافة الكود بنجاح.";
-  await loadCodes();
-  currentIndex = codes.length - 1;
-  showCurrent();
-});
-document.getElementById("prevBtn").addEventListener("click",()=>{currentIndex--;showCurrent();});
-document.getElementById("nextBtn").addEventListener("click",()=>{currentIndex++;showCurrent();});
-document.getElementById("openBtn").addEventListener("click",()=>{
-  if (!codes.length) { statusEl.textContent = "لا يوجد كود لفتحه."; return; }
-  const code = codes[currentIndex].code;
-  window.location.href = "https://services.nusuk.sa/app?p=27&id=" + encodeURIComponent(code);
-});
-db.channel("public-codes-changes")
-  .on("postgres_changes",{event:"*",schema:"public",table:"codes"},()=>loadCodes())
-  .subscribe();
-loadCodes();
-</script>
-</body>
-</html>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مجمّع أكواد نُسُك</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial;background:#f5f7f6;color:#18352e}main{max-width:560px;margin:30px auto;padding:18px}.card{background:white;border-radius:18px;padding:22px;box-shadow:0 6px 24px #173b2b12}h1{font-size:25px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.stat{background:#eef5f1;border-radius:12px;padding:12px;text-align:center}.stat strong{display:block;font-size:25px;color:#176b50}.stat span{font-size:13px}input{width:100%;padding:14px;border:1px solid #cbd7d1;border-radius:10px;font-size:17px;margin:8px 0}button{border:0;border-radius:10px;padding:13px 16px;font-size:16px;cursor:pointer;background:#176b50;color:white;margin:5px 0}.secondary{background:#e7efeb;color:#174b39}.row{display:flex;gap:8px}.row button{flex:1}#current{font-size:25px;font-weight:bold;text-align:center;padding:22px 10px;background:#f0f6f2;border-radius:12px;overflow-wrap:anywhere;margin:16px 0}#position,#status{text-align:center;min-height:24px;font-size:14px;color:#53645e}.small{font-size:12px;color:#718078;line-height:1.6}
+</style></head><body><main><section class="card"><h1>مجمّع أكواد نُسُك</h1><p>كل مستخدم له سجل استخدام خاص به.</p><div class="stats"><div class="stat"><strong id="total">—</strong><span>إجمالي الأكواد</span></div><div class="stat"><strong id="remaining">—</strong><span>المتبقي لك</span></div></div><form id="form"><input id="newCode" maxlength="120" placeholder="اكتبي الكود هنا" required><button>إضافة الكود</button></form><div id="status"></div><div id="current">جارٍ تحميل الأكواد…</div><div id="position"></div><div class="row"><button class="secondary" id="prev">السابق</button><button class="secondary" id="next">التالي</button></div><button id="open" style="width:100%">فتح الكود في تطبيق نُسُك</button><p class="small">يُحسب الكود مستخدمًا عند الضغط على زر فتحه، ويُحفظ الاستخدام على هذا المتصفح فقط. يظل الكود متاحًا لباقي المستخدمين.</p></section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const db=window.supabase.createClient("https://hnpvowzihakafigqlrhu.supabase.co","sb_publishable_a5Po_u_6FzCv2DxF9q2uXw_6Hp5LdWb");
+const KEY="nusuk_used_ids_v1";let used=new Set(JSON.parse(localStorage.getItem(KEY)||"[]")),codes=[],idx=0;
+const el=id=>document.getElementById(id), available=()=>codes.filter(c=>!used.has(String(c.id)));
+function show(){let a=available();el("total").textContent=codes.length;el("remaining").textContent=a.length;if(!a.length){el("current").textContent=codes.length?"استخدمت كل الأكواد على هذا المتصفح":"لا توجد أكواد حتى الآن";el("position").textContent="";return}idx=(idx+a.length)%a.length;el("current").textContent=a[idx].code;el("position").textContent=`الكود ${idx+1} من ${a.length} المتبقية لك`;}
+async function load(){let {data,error}=await db.from("codes").select("id,code,created_at").order("created_at",{ascending:true}).order("id",{ascending:true});if(error){el("status").textContent="تعذر تحميل الأكواد: "+error.message;return}codes=data||[];show()}
+el("form").onsubmit=async e=>{e.preventDefault();let input=el("newCode"),code=input.value.trim();if(!code)return;let {error}=await db.from("codes").insert({code});if(error){el("status").textContent=error.code==="23505"?"هذا الكود موجود بالفعل":error.message;return}input.value="";el("status").textContent="تمت إضافة الكود";await load();idx=available().length-1;show()};
+el("prev").onclick=()=>{idx--;show()};el("next").onclick=()=>{idx++;show()};
+el("open").onclick=()=>{let a=available();if(!a.length){el("status").textContent="لا توجد أكواد متبقية لك";return}let c=a[idx];used.add(String(c.id));localStorage.setItem(KEY,JSON.stringify([...used]));show();location.href="https://services.nusuk.sa/app?p=27&id="+encodeURIComponent(c.code)};
+db.channel("codes-live").on("postgres_changes",{event:"*",schema:"public",table:"codes"},load).subscribe();load();
+</script></body></html>
