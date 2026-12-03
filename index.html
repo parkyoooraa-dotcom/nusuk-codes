@@ -29,29 +29,32 @@ function copyCodeNow(code){
   return copied;
 }
 
-el("open").onclick=()=>{
+el("open").onclick=async()=>{
   let a=available();
   if(!a.length){el("status").textContent="لا توجد أكواد متبقية لك";return}
   let c=a[idx], code=String(c.code).trim();
   const nusukUrl="https://services.nusuk.sa/app?p=27&id="+encodeURIComponent(code);
-  const copied=copyCodeNow(code);
-  el("status").textContent=copied
-    ?"تم نسخ الكود. جارٍ فتح نُسُك…"
-    :"تعذّر تأكيد النسخ من متصفح فيسبوك. جرّبي الضغط مرة أخرى، أو انسخي الكود يدويًا إذا لم يظهر في الحافظة."
+  const ua=navigator.userAgent, isAndroid=/Android/i.test(ua), isIOS=/iPhone|iPad|iPod/i.test(ua), inFB=/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua);
+  // 1) Copy first, using both methods, and wait for it to finish
+  let copied=copyCodeNow(code);
+  try{if(navigator.clipboard){await navigator.clipboard.writeText(code);copied=true}}catch(e){}
   used.add(String(c.id));
   localStorage.setItem(KEY,JSON.stringify([...used]));
   show();
-  try{navigator.clipboard&&navigator.clipboard.writeText(code).catch(()=>{})}catch(e){}
-  const ua=navigator.userAgent, isAndroid=/Android/i.test(ua), isIOS=/iPhone|iPad|iPod/i.test(ua), inFB=/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua);
-  if(isAndroid){
-    // Open the Nusuk app directly (no Play Store fallback)
-    window.location.href="intent://services.nusuk.sa/app?p=27&id="+encodeURIComponent(code)+"#Intent;scheme=https;package=com.moh.nusukapp;end";
-  }else if(isIOS&&inFB){
-    // Facebook's iPhone browser can't open apps directly and the link would send you to the App Store
+  if(isIOS&&inFB){
     el("status").textContent="تم نسخ الكود ✅ افتحي تطبيق نُسُك من الجوال والصقيه، أو اضغطي ••• ثم «فتح في Safari» وجرّبي الزر مرة أخرى.";
-  }else{
-    window.location.href=nusukUrl;
+    return;
   }
+  el("status").textContent=copied?"تم نسخ الكود. جارٍ فتح نُسُك…":"تعذّر تأكيد النسخ. جرّبي الضغط مرة أخرى.";
+  // 2) Give the clipboard a moment, copy once more, then open the app
+  setTimeout(()=>{
+    copyCodeNow(code);
+    if(isAndroid){
+      window.location.href="intent://services.nusuk.sa/app?p=27&id="+encodeURIComponent(code)+"#Intent;scheme=https;package=com.moh.nusukapp;end";
+    }else{
+      window.location.href=nusukUrl;
+    }
+  },500);
 };
 db.channel("codes-live").on("postgres_changes",{event:"*",schema:"public",table:"codes"},load).subscribe();load();
 </script></body></html>
