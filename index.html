@@ -41,7 +41,17 @@ el("open").onclick=()=>{
   used.add(String(c.id));
   localStorage.setItem(KEY,JSON.stringify([...used]));
   show();
-  window.location.href=nusukUrl;
+  try{navigator.clipboard&&navigator.clipboard.writeText(code).catch(()=>{})}catch(e){}
+  const ua=navigator.userAgent, isAndroid=/Android/i.test(ua), isIOS=/iPhone|iPad|iPod/i.test(ua), inFB=/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua);
+  if(isAndroid){
+    // Open the Nusuk app directly (no Play Store fallback)
+    window.location.href="intent://services.nusuk.sa/app?p=27&id="+encodeURIComponent(code)+"#Intent;scheme=https;package=com.moh.nusukapp;end";
+  }else if(isIOS&&inFB){
+    // Facebook's iPhone browser can't open apps directly and the link would send you to the App Store
+    el("status").textContent="تم نسخ الكود ✅ افتحي تطبيق نُسُك من الجوال والصقيه، أو اضغطي ••• ثم «فتح في Safari» وجرّبي الزر مرة أخرى.";
+  }else{
+    window.location.href=nusukUrl;
+  }
 };
 db.channel("codes-live").on("postgres_changes",{event:"*",schema:"public",table:"codes"},load).subscribe();load();
 </script></body></html>
