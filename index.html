@@ -9,17 +9,35 @@ function show(){let a=available();el("total").textContent=codes.length;el("remai
 async function load(){let {data,error}=await db.from("codes").select("id,code,created_at").order("created_at",{ascending:true}).order("id",{ascending:true});if(error){el("status").textContent="تعذر تحميل الأكواد: "+error.message;return}codes=data||[];show()}
 el("form").onsubmit=async e=>{e.preventDefault();let input=el("newCode"),code=input.value.trim();if(!code)return;let {error}=await db.from("codes").insert({code});if(error){el("status").textContent=error.code==="23505"?"هذا الكود موجود بالفعل":error.message;return}input.value="";el("status").textContent="تمت إضافة الكود";await load();idx=available().length-1;show()};
 el("prev").onclick=()=>{idx--;show()};el("next").onclick=()=>{idx++;show()};
-el("open").onclick=async()=>{
+function copyCodeNow(code){
+  // Keep the temporary field inside the visible viewport: some Android
+  // in-app browsers reject copying from off-screen elements.
+  const field=document.createElement("textarea");
+  field.value=code;
+  field.setAttribute("aria-hidden","true");
+  field.setAttribute("autocomplete","off");
+  field.setAttribute("readonly","");
+  field.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;padding:0;border:0;opacity:0.02;font-size:16px;z-index:2147483647;";
+  document.body.appendChild(field);
+  field.focus({preventScroll:true});
+  field.select();
+  field.setSelectionRange(0,field.value.length);
+  let copied=false;
+  try{copied=document.execCommand("copy")===true}catch(e){}
+  field.blur();
+  document.body.removeChild(field);
+  return copied;
+}
+
+el("open").onclick=()=>{
   let a=available();
   if(!a.length){el("status").textContent="لا توجد أكواد متبقية لك";return}
   let c=a[idx], code=String(c.code).trim();
   const nusukUrl="https://services.nusuk.sa/app?p=27&id="+encodeURIComponent(code);
-  try{
-    await navigator.clipboard.writeText(code);
-    el("status").textContent="تم نسخ الكود، جارٍ فتح تطبيق نُسُك…";
-  }catch(err){
-    el("status").textContent="جارٍ فتح نُسُك… إذا لم يظهر الكود يمكنك نسخه يدويًا.";
-  }
+  const copied=copyCodeNow(code);
+  el("status").textContent=copied
+    ?"تم نسخ الكود. جارٍ فتح نُسُك…"
+    :"تعذّر تأكيد النسخ من متصفح فيسبوك. جرّبي الضغط مرة أخرى، أو انسخي الكود يدويًا إذا لم يظهر في الحافظة."
   used.add(String(c.id));
   localStorage.setItem(KEY,JSON.stringify([...used]));
   show();
